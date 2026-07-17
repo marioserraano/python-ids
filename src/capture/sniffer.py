@@ -2,13 +2,14 @@ from scapy.all import sniff
 from scapy.layers.inet import IP, TCP, UDP
 
 class PacketSniffer:
-    def __init__(self, interface=None):
+    def __init__(self, engine, interface=None):
         """
         Inicializa el sniffer.
+        :param engine: Motor de detección.
         :param interface: Nombre de la interfaz de red (ej. 'eth0'). Si es None, usa la de por defecto.
         """
         self.interface = interface
-        # En el futuro, aquí inyectaremos nuestro engine de reglas (Fase 2)
+        self.engine = engine
 
     def process_packet(self, packet):
         """
@@ -29,7 +30,7 @@ class PacketSniffer:
             else:
                 protocol = "Other"
 
-            print(f"[{protocol}] {src_ip} -> {dst_ip}")
+            self.engine.evaluate(packet)  # Llama al motor de detección para evaluar el paquete
 
     def start(self):
         """
