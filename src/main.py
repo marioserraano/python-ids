@@ -1,15 +1,29 @@
 import sys
+import os
+from dotenv import load_dotenv
 from capture.sniffer import PacketSniffer
 from engine.detector import DetectionEngine
+from outputs.logger import AlertLogger
 
 def main():
     print("===")
     print("Python IDS - Iniciando...")
     print("===")
     
-    engine = DetectionEngine()  # Inicializa el motor de detección
-    # En Windows suele coger la interfaz activa por defecto si le pasamos None.
-    # En Linux, puede que necesites especificarla, ej: interface="eth0" o "wlan0"
+    # 1. Cargamos las variables del archivo .env al sistema
+    load_dotenv()
+    
+    # 2. Leemos el webhook de las variables de entorno. 
+    # Si no existe, webhook_secret será None, lo cual nuestro AlertLogger sabe manejar.
+    webhook_secret = os.getenv("DISCORD_WEBHOOK_URL")
+    
+    # 3. Inicializa el logger de alertas con el webhook de forma segura
+    alert_logger = AlertLogger(webhook_url=webhook_secret)
+    
+    # 4. Inicializa el motor y le pasa el logger
+    engine = DetectionEngine(logger=alert_logger)  
+    
+    # 5. Inicializa el sniffer pasándole SOLO el motor
     sniffer = PacketSniffer(engine=engine, interface=None)
     
     try:
