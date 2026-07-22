@@ -4,19 +4,19 @@ from scapy.layers.inet import IP, TCP, UDP
 class PacketSniffer:
     def __init__(self, engine, interface=None):
         """
-        Inicializa el sniffer.
-        :param engine: Motor de detección.
-        :param interface: Nombre de la interfaz de red (ej. 'eth0'). Si es None, usa la de por defecto.
+        Initializes the sniffer.
+        :param engine: Detection engine.
+        :param interface: Network interface name (e.g., 'eth0'). If None, uses the default one.
         """
         self.interface = interface
         self.engine = engine
 
     def process_packet(self, packet):
         """
-        Callback que se ejecuta por CADA paquete capturado.
-        Debe ser extremadamente eficiente.
+        Callback that is executed for EACH captured packet.
+        Must be extremely efficient.
         """
-        # Extrae IP origen, IP destino y el protocolo, y los imprime.
+        # Extract source IP, destination IP and protocol, and print them.
 
         if packet.haslayer(IP):
             ip_layer = packet[IP]
@@ -30,17 +30,17 @@ class PacketSniffer:
             else:
                 protocol = "Other"
 
-            self.engine.evaluate(packet)  # Llama al motor de detección para evaluar el paquete
+            self.engine.evaluate(packet)  # Call the detection engine to evaluate the packet
 
     def start(self):
         """
-        Inicia el bucle de captura de red.
+        Starts the network capture loop.
         """
-        print(f"[*] Iniciando captura de red en: {self.interface or 'Interfaz por defecto'}...")
+        print(f"[*] Starting network capture on: {self.interface or 'Default Interface'}...")
         try:
-            # Llama a la función sniff() de scapy.
+            # Call the sniff() function from scapy.
             sniff(iface=self.interface, prn=self.process_packet, store=False)
         except KeyboardInterrupt:
-            print("\n[*] Captura detenida por el usuario.")
+            print("\n[*] Capture stopped by the user.")
         except Exception as e:
-            print(f"[!] Error durante la captura: {e}")
+            print(f"[!] Error during capture: {e}")

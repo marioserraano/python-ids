@@ -7,17 +7,23 @@ import requests
 class AlertLogger:
     def __init__(self, filepath="alerts.log", webhook_url=None):
         """
-        Inicializa el sistema de logging.
+        Initializes the alert logger.
+        :param filepath: Path to the log file where alerts will be saved in JSONL format
+        :param webhook_url: Optional Discord/Stack webhook URL for sending alerts.
         """
         self.filepath = filepath
         self.webhook_url = webhook_url  # URL del webhook de Discord, si se desea usar.
 
-        webhook_status = "Habilitado" if self.webhook_url else "Deshabilitado"
-        print(f"[*] Logger inicializado. Escribiendo en: {self.filepath}. Webhook URL: {webhook_status}")
+        webhook_status = "Enabled" if self.webhook_url else "Disabled"
+        print(f"[*] Logger initialized. Writing to: {self.filepath}. Webhook URL: {webhook_status}")
 
     def log_alert(self, alert_type, src_ip, dst_port, details=""):
         """
-        Guarda una alerta en formato JSONL y lanza el webhook.
+        Saves an alert to the log file in JSONL format and sends it to the webhook if configured.
+        :param alert_type: Type of the alert (e.g., "SYN Scan", "SQL Injection").
+        :param src_ip: Source IP address of the alert.
+        :param dst_port: Destination port of the alert.
+        :param details: Additional details about the alert.
         """
         alert_data = {
             "timestamp": time.time(),
@@ -32,30 +38,28 @@ class AlertLogger:
             json_line = alert_json + "\n"
             f.write(json_line)
             
-        # ¡Importante! No olvides llamar a la función del webhook aquí
         self.send_webhook(alert_data)
 
     def send_webhook(self, alert_data):
         if not self.webhook_url:
             return
-            
-        # Instanciamos y arrancamos el hilo. El hilo principal termina esta función
-        # inmediatamente y vuelve a capturar paquetes.
+
+        # We send the webhook in a separate thread to avoid blocking the main packet capture loop.
         webhook_thread = threading.Thread(target=self._send_webhook_request, args=(alert_data,))
         webhook_thread.start()
 
     def _send_webhook_request(self, alert_data):
         """
-        Función privada que se ejecuta en BACKGROUND.
-        Aquí es donde vive el código bloqueante de red.
+        Private function that runs in the background.
+        This is where the blocking network code lives.
         """
         discord_payload = {
-            "content": f"🚨 **ALERTA IDS** 🚨\n**Tipo:** {alert_data['alert_type']}\n**Origen:** {alert_data['src_ip']}"
+            "content": f"🚨 **IDS ALERT** 🚨\n**Type:** {alert_data['alert_type']}\n**Source:** {alert_data['src_ip']}"
         }
         
         try:
             response = requests.post(self.webhook_url, json=discord_payload, timeout=2)
             if response.status_code != 204:
-                print(f"[!] Error enviando webhook: {response.status_code}")
+                print(f"[!] Error sending webhook: {response.status_code}")
         except Exception as e:
-            print(f"[!] Excepción de red enviando webhook: {e}")
+            print(f"[!] Network exception sending webhook: {e}")
