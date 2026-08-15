@@ -1,2 +1,0 @@
-{"timestamp": 1784639339.7384822, "alert_type": "SQL Injection", "src_ip": "192.168.1.36", "dst_port": 80, "details": "Detectada inyecci\u00f3n SQL desde 192.168.1.36"}
-{"timestamp": 1784639350.0480611, "alert_type": "SQL Injection", "src_ip": "192.168.1.36", "dst_port": 80, "details": "Detectada inyecci\u00f3n SQL desde 192.168.1.36"}
