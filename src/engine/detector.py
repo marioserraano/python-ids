@@ -28,27 +28,40 @@ class DetectionEngine:
         dst_port = packet[TCP].dport
 
         # SYN Scan Detection
-        flags = packet[TCP].flags
-        if flags == "S":
+        # SYN Scan detection
+        flags = str(packet[TCP].flags)
+        if "S" in flags:
             current_time = time.time()
             
-            # Initialize the IP in the dictionary if it doesn't exist
+            # Initialize IP if it doesn't exist, including an alert tracker
             if src_ip not in self.syn_track:
-                self.syn_track[src_ip] = {'count': 1, 'first_seen': current_time}
+                self.syn_track[src_ip] = {'count': 1, 'first_seen': current_time, 'last_alert': 0}
             else:
-                self.syn_track[src_ip]['count'] += 1
+                time_diff = current_time - self.syn_track[src_ip]['first_seen']
                 
-            # If it exceeds the threshold in less than 2 seconds, alert
-            time_diff = current_time - self.syn_track[src_ip]['first_seen']
-            if self.syn_track[src_ip]['count'] > self.SYN_THRESHOLD and time_diff < 2.0:
-                # Check if the logger exists before using it
-                if self.logger:
-                    self.logger.log_alert("SYN Scan", src_ip, dst_port, f"Massive SYN Scan detected from {src_ip}")
+                # Reset counters if the time window has passed (keeping last_alert intact)
+                if time_diff > 2.0:
+                    self.syn_track[src_ip]['count'] = 1
+                    self.syn_track[src_ip]['first_seen'] = current_time
                 else:
-                    print(f"[!] Alert: Massive SYN Scan detected from {src_ip}") # Console alert if no logger is provided
-                
-                # Reset the count after alerting to avoid repeated alerts for the same IP
-                self.syn_track[src_ip] = {'count': 1, 'first_seen': current_time}
+                    self.syn_track[src_ip]['count'] += 1
+                    
+                    # Check if the threshold is exceeded
+                    if self.syn_track[src_ip]['count'] > self.SYN_THRESHOLD:
+                        
+                        # Cooldown: Check if enough time has passed since the last alert
+                        if current_time - self.syn_track[src_ip].get('last_alert', 0) > 10.0:
+                            if self.logger:
+                                self.logger.log_alert("SYN Scan", src_ip, dst_port, f"Detectado SYN Scan masivo desde {src_ip}")
+                            else:
+                                print(f"[!] Alerta: SYN Scan masivo detectado desde {src_ip}")
+                            
+                            # Update the timestamp of the last triggered alert
+                            self.syn_track[src_ip]['last_alert'] = current_time
+                        
+                        # Reset the count for clean monitoring
+                        self.syn_track[src_ip]['count'] = 1
+                        self.syn_track[src_ip]['first_seen'] = current_time
 
         # SQL Injection Detection
         if packet.haslayer(Raw):
